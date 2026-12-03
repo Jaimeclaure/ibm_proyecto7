@@ -1,0 +1,14 @@
+SIMULACION: ejemplo de reseña agregada; no se modifico un servidor real.
+La ruta de reseñas autenticada de la plantilla requiere implementacion.
+El token es un marcador de posicion y no es valido.
+
+Comando cURL:
+curl.exe -X PUT "http://localhost:5000/customer/auth/review/1" -H "Content-Type: application/json" -H "Authorization: Bearer SIMULATED_ACCESS_TOKEN_NOT_VALID" --data-raw '{"review":"Una historia inolvidable."}'
+
+Salida simulada:
+{
+  "message": "Review added/updated successfully",
+  "reviews": {
+    "demo_user": "Una historia inolvidable."
+  }
+}
