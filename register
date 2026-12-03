@@ -1,0 +1,10 @@
+SIMULACION: respuesta de ejemplo; no se registro un usuario real.
+La ruta /register de la plantilla ExpressBookReviews requiere implementacion.
+
+Comando cURL:
+curl.exe -X POST "http://localhost:5000/register" -H "Content-Type: application/json" --data-raw '{"username":"demo_user","password":"demo_pass_123"}'
+
+Salida simulada (registro correcto):
+{
+  "message": "User successfully registered"
+}
