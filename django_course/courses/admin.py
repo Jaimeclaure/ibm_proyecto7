@@ -6,13 +6,11 @@ from .models import Choice, Course, Lesson, Question, Submission
 
 class ChoiceInline(TabularInline):
     model = Choice
-    exclude = ("question",)
     extra = 2
 
 
 class QuestionInline(TabularInline):
     model = Question
-    exclude = ("lesson",)
     extra = 1
     show_change_link = True
 

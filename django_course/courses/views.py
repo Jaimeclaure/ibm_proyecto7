@@ -6,6 +6,8 @@ from django.views.decorators.http import require_POST
 
 from .models import Choice, Course, Lesson, Submission
 
+PASSING_PERCENTAGE = 70
+
 
 def course_list(request):
     courses = Course.objects.all()
@@ -68,6 +70,7 @@ def submit(request, lesson_id):
     request.session["last_exam_result"] = {
         "score": score,
         "total": len(questions),
+        "question_ids": [question.pk for question, _ in answers],
     }
     return redirect(
         "courses:show_exam_result",
@@ -79,10 +82,47 @@ def submit(request, lesson_id):
 @login_required
 def show_exam_result(request, score, total):
     result = request.session.get("last_exam_result")
-    if result != {"score": score, "total": total}:
+    if (
+        not isinstance(result, dict)
+        or result.get("score") != score
+        or result.get("total") != total
+        or not isinstance(result.get("question_ids"), list)
+        or len(result["question_ids"]) != total
+    ):
         return HttpResponseBadRequest("Exam result is no longer available.")
 
     percentage = round(score * 100 / total) if total else 0
+    submissions = (
+        Submission.objects.filter(
+            user=request.user,
+            question_id__in=result["question_ids"],
+        )
+        .select_related("question", "choice")
+        .prefetch_related("question__choices")
+    )
+    submissions_by_question = {
+        submission.question_id: submission for submission in submissions
+    }
+    if len(submissions_by_question) != total:
+        return HttpResponseBadRequest("Exam result is no longer available.")
+
+    answers = []
+    for question_id in result["question_ids"]:
+        submission = submissions_by_question[question_id]
+        correct_choices = [
+            choice
+            for choice in submission.question.choices.all()
+            if choice.is_correct
+        ]
+        answers.append(
+            {
+                "question": submission.question,
+                "selected_choice": submission.choice,
+                "correct_choices": correct_choices,
+                "is_correct": submission.choice.is_correct,
+            }
+        )
+
     return render(
         request,
         "courses/exam_result.html",
@@ -90,5 +130,7 @@ def show_exam_result(request, score, total):
             "score": score,
             "total": total,
             "percentage": percentage,
+            "passed": percentage >= PASSING_PERCENTAGE,
+            "answers": answers,
         },
     )

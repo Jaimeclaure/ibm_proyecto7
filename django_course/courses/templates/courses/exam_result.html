@@ -12,10 +12,40 @@
 <body>
 <main class="container py-5">
     <h1>Exam result</h1>
+    {% if passed %}
+        <div class="alert alert-success" role="status">
+            <h2 class="h4">Congratulations! You passed the exam.</h2>
+        </div>
+    {% else %}
+        <div class="alert alert-warning" role="status">
+            <h2 class="h4">Keep practicing and try again.</h2>
+        </div>
+    {% endif %}
     <p class="lead">
-        You answered {{ score }} out of {{ total }} questions correctly
-        ({{ percentage }}%).
+        Score: {{ score }} / {{ total }} ({{ percentage }}%).
     </p>
+    <h2 class="h4 mt-4">Exam results</h2>
+    <ol class="list-group list-group-numbered mb-4">
+        {% for answer in answers %}
+            <li class="list-group-item">
+                <div class="fw-semibold">{{ answer.question.text }}</div>
+                <div>Your answer: {{ answer.selected_choice.text }}</div>
+                {% if answer.is_correct %}
+                    <span class="badge text-bg-success">Correct</span>
+                {% else %}
+                    <span class="badge text-bg-danger">Incorrect</span>
+                    <div>
+                        Correct answer:
+                        {% for choice in answer.correct_choices %}
+                            {{ choice.text }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            No correct answer is configured.
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
     <a class="btn btn-primary" href="{% url 'courses:course_list' %}">
         Back to courses
     </a>

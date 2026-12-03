@@ -49,6 +49,18 @@ class ExamSubmissionTests(TestCase):
         )
         self.assertEqual(submission.choice, self.correct_choice)
 
+    def test_passing_result_shows_congratulations_and_answer_details(self):
+        response = self.client.post(
+            reverse("courses:submit", args=(self.lesson.pk,)),
+            {f"question_{self.question.pk}": self.correct_choice.pk},
+            follow=True,
+        )
+
+        self.assertContains(response, "Congratulations")
+        self.assertContains(response, "Score: 1 / 1 (100%).")
+        self.assertContains(response, self.question.text)
+        self.assertContains(response, "Your answer: Correct")
+
     def test_resubmission_updates_the_existing_answer(self):
         Submission.objects.create(
             user=self.user,

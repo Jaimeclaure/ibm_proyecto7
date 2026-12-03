@@ -18,4 +18,10 @@ python manage.py runserver
 
 Use `/admin/` to create courses, lessons, questions, and choices. Sign in at
 `/accounts/login/`, then open `/` to view courses and submit lesson exams.
+The result page shows the submitted answers and marks scores of 70% or higher
+as passing.
+
+For a disposable Google Colab setup with a seeded practice exam and screenshot
+instructions, open `colab_admin_screenshot.ipynb`. It installs dependencies
+only in the Colab runtime and does not change the local Python installation.
 Configure `DJANGO_SECRET_KEY` and disable debug mode before deploying.
