@@ -1,0 +1,15 @@
+SIMULACION: ejemplo basado en el catalogo del proyecto ExpressBookReviews.
+No es una respuesta obtenida de un servidor en ejecucion.
+Titulo consultado: Things Fall Apart
+
+Comando cURL:
+curl.exe -X GET "http://localhost:5000/title/Things%20Fall%20Apart"
+
+Salida simulada:
+[
+  {
+    "author": "Chinua Achebe",
+    "title": "Things Fall Apart",
+    "reviews": {}
+  }
+]
