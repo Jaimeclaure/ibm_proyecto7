@@ -1,0 +1,9 @@
+SIMULACION: ejemplo basado en el catalogo del proyecto ExpressBookReviews.
+No es una respuesta obtenida de un servidor en ejecucion.
+Libro consultado: Things Fall Apart (ISBN usado por el proyecto: 1)
+
+Comando cURL:
+curl.exe -X GET "http://localhost:5000/review/1"
+
+Salida simulada (el libro no tiene reseñas iniciales):
+{}
