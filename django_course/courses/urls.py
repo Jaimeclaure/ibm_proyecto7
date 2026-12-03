@@ -12,12 +12,12 @@ urlpatterns = [
         name="course_details",
     ),
     path(
-        "lessons/<int:lesson_id>/submit/",
+        "<int:course_id>/submit/",
         views.submit,
         name="submit",
     ),
     path(
-        "results/<int:score>/<int:total>/",
+        "<int:course_id>/submission/<int:submission_id>/",
         views.show_exam_result,
         name="show_exam_result",
     ),

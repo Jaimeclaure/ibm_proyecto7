@@ -4,7 +4,7 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .models import Choice, Course, Lesson, Submission
+from .models import Choice, Course, Enrollment, Learner, Question, Submission
 
 PASSING_PERCENTAGE = 70
 
@@ -19,29 +19,29 @@ def course_details(request, course_id):
         Course.objects.prefetch_related("lessons__questions__choices"),
         pk=course_id,
     )
+    has_questions = Question.objects.filter(lesson__course=course).exists()
     return render(
         request,
         "courses/course_details_bootstrap.html",
-        {"course": course},
+        {"course": course, "has_questions": has_questions},
     )
 
 
 @login_required
 @require_POST
-def submit(request, lesson_id):
-    lesson = get_object_or_404(
-        Lesson.objects.prefetch_related("questions__choices"),
-        pk=lesson_id,
+def submit(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    questions = list(
+        Question.objects.filter(lesson__course=course).prefetch_related("choices")
     )
-    questions = list(lesson.questions.all())
     if not questions:
-        return HttpResponseBadRequest("This lesson has no exam questions.")
+        return HttpResponseBadRequest("This course has no exam questions.")
 
-    answers = []
+    selected_choices = []
     for question in questions:
         choice_id = request.POST.get(f"question_{question.pk}")
         if choice_id is None:
-            return HttpResponseBadRequest("Answer every exam question.")
+            return HttpResponseBadRequest("Answer every course exam question.")
 
         try:
             choice_id = int(choice_id)
@@ -56,81 +56,79 @@ def submit(request, lesson_id):
             return HttpResponseBadRequest(
                 "The selected choice does not belong to this question."
             )
-        answers.append((question, choice))
+        selected_choices.append(choice)
 
-    score = sum(choice.is_correct for _, choice in answers)
     with transaction.atomic():
-        for question, choice in answers:
-            Submission.objects.update_or_create(
-                user=request.user,
-                question=question,
-                defaults={"choice": choice},
-            )
+        learner, _ = Learner.objects.get_or_create(user=request.user)
+        enrollment, _ = Enrollment.objects.get_or_create(
+            learner=learner,
+            course=course,
+        )
+        submission = Submission.objects.create(
+            course=course,
+            enrollment=enrollment,
+        )
+        submission.selected_choices.set(selected_choices)
 
-    request.session["last_exam_result"] = {
-        "score": score,
-        "total": len(questions),
-        "question_ids": [question.pk for question, _ in answers],
-    }
     return redirect(
         "courses:show_exam_result",
-        score=score,
-        total=len(questions),
+        course_id=course.pk,
+        submission_id=submission.pk,
     )
 
 
 @login_required
-def show_exam_result(request, score, total):
-    result = request.session.get("last_exam_result")
-    if (
-        not isinstance(result, dict)
-        or result.get("score") != score
-        or result.get("total") != total
-        or not isinstance(result.get("question_ids"), list)
-        or len(result["question_ids"]) != total
-    ):
-        return HttpResponseBadRequest("Exam result is no longer available.")
-
-    percentage = round(score * 100 / total) if total else 0
-    submissions = (
+def show_exam_result(request, course_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
+    submission = get_object_or_404(
         Submission.objects.filter(
-            user=request.user,
-            question_id__in=result["question_ids"],
+            course=course,
+            enrollment__learner__user=request.user,
         )
-        .select_related("question", "choice")
-        .prefetch_related("question__choices")
+        .select_related("course", "enrollment__learner__user")
+        .prefetch_related("selected_choices"),
+        pk=submission_id,
     )
-    submissions_by_question = {
-        submission.question_id: submission for submission in submissions
+    questions = list(
+        Question.objects.filter(lesson__course=course).prefetch_related("choices")
+    )
+    selected_by_question = {
+        choice.question_id: choice
+        for choice in submission.selected_choices.all()
     }
-    if len(submissions_by_question) != total:
-        return HttpResponseBadRequest("Exam result is no longer available.")
+    if not questions or len(selected_by_question) != len(questions):
+        return HttpResponseBadRequest("Exam submission is incomplete.")
 
-    answers = []
-    for question_id in result["question_ids"]:
-        submission = submissions_by_question[question_id]
+    results = []
+    for question in questions:
+        selected_choice = selected_by_question.get(question.pk)
+        if selected_choice is None:
+            return HttpResponseBadRequest("Exam submission is incomplete.")
         correct_choices = [
-            choice
-            for choice in submission.question.choices.all()
-            if choice.is_correct
+            choice for choice in question.choices.all() if choice.is_correct
         ]
-        answers.append(
+        results.append(
             {
-                "question": submission.question,
-                "selected_choice": submission.choice,
+                "question": question,
+                "selected_choice": selected_choice,
                 "correct_choices": correct_choices,
-                "is_correct": submission.choice.is_correct,
+                "is_correct": selected_choice.is_correct,
             }
         )
 
+    total_questions = len(questions)
+    score = sum(result["is_correct"] for result in results)
+    grade = round(score * 100 / total_questions)
     return render(
         request,
-        "courses/exam_result.html",
+        "courses/exam_result_bootstrap.html",
         {
+            "course": course,
+            "submission": submission,
+            "grade": grade,
             "score": score,
-            "total": total,
-            "percentage": percentage,
-            "passed": percentage >= PASSING_PERCENTAGE,
-            "answers": answers,
+            "total_questions": total_questions,
+            "results": results,
+            "passed": grade >= PASSING_PERCENTAGE,
         },
     )

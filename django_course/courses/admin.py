@@ -1,7 +1,16 @@
 from django.contrib import admin
 from django.contrib.admin import ModelAdmin, TabularInline
 
-from .models import Choice, Course, Lesson, Question, Submission
+from .models import (
+    Choice,
+    Course,
+    Enrollment,
+    Instructor,
+    Learner,
+    Lesson,
+    Question,
+    Submission,
+)
 
 
 class ChoiceInline(TabularInline):
@@ -29,8 +38,21 @@ class LessonAdmin(ModelAdmin):
     inlines = (QuestionInline,)
 
 
+class EnrollmentAdmin(ModelAdmin):
+    list_display = ("learner", "course", "enrolled_at")
+    list_filter = ("course",)
+
+
+class SubmissionAdmin(ModelAdmin):
+    list_display = ("course", "enrollment", "submitted_at")
+    list_filter = ("course",)
+
+
 admin.site.register(Course)
+admin.site.register(Instructor)
+admin.site.register(Learner)
+admin.site.register(Enrollment, EnrollmentAdmin)
 admin.site.register(Choice)
-admin.site.register(Submission)
+admin.site.register(Submission, SubmissionAdmin)
 admin.site.register(Question, QuestionAdmin)
 admin.site.register(Lesson, LessonAdmin)

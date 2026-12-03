@@ -14,6 +14,29 @@ class Course(models.Model):
         return self.name
 
 
+class Instructor(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="course_instructor",
+    )
+    bio = models.TextField(blank=True)
+
+    def __str__(self):
+        return str(self.user)
+
+
+class Learner(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="course_learner",
+    )
+
+    def __str__(self):
+        return str(self.user)
+
+
 class Lesson(models.Model):
     course = models.ForeignKey(
         Course,
@@ -52,45 +75,63 @@ class Choice(models.Model):
     text = models.CharField(max_length=500)
     is_correct = models.BooleanField(default=False)
 
+    class Meta:
+        verbose_name = "Option"
+        verbose_name_plural = "Opciones"
+
     def __str__(self):
         return self.text
 
 
-class Submission(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+class Enrollment(models.Model):
+    learner = models.ForeignKey(
+        Learner,
         on_delete=models.CASCADE,
-        related_name="exam_submissions",
+        related_name="enrollments",
     )
-    question = models.ForeignKey(
-        Question,
+    course = models.ForeignKey(
+        Course,
         on_delete=models.CASCADE,
-        related_name="submissions",
+        related_name="enrollments",
     )
-    choice = models.ForeignKey(
-        Choice,
-        on_delete=models.PROTECT,
-        related_name="submissions",
-    )
-    submitted_at = models.DateTimeField(auto_now=True)
+    enrolled_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=("user", "question"),
-                name="unique_submission_per_user_question",
+                fields=("learner", "course"),
+                name="unique_enrollment_per_learner_course",
             ),
         ]
 
+    def __str__(self):
+        return f"{self.learner} - {self.course}"
+
+
+class Submission(models.Model):
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name="submissions",
+    )
+    enrollment = models.ForeignKey(
+        Enrollment,
+        on_delete=models.CASCADE,
+        related_name="submissions",
+    )
+    selected_choices = models.ManyToManyField(
+        Choice,
+        related_name="submissions",
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
     def clean(self):
-        if (
-            self.choice_id
-            and self.question_id
-            and self.choice.question_id != self.question_id
-        ):
-            raise ValidationError(
-                {"choice": "The selected choice must belong to this question."}
-            )
+        if self.course_id and self.enrollment_id:
+            enrollment_course_id = self.enrollment.course_id
+            if enrollment_course_id != self.course_id:
+                raise ValidationError(
+                    {"enrollment": "Enrollment must belong to this course."}
+                )
 
     def __str__(self):
-        return f"{self.user} - {self.question}"
+        return f"Submission {self.pk} - {self.course}"

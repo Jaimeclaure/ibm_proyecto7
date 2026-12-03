@@ -11,7 +11,7 @@
 </head>
 <body>
 <main class="container py-5">
-    <h1>Exam result</h1>
+    <h1>{{ course.name }} — Exam result</h1>
     {% if passed %}
         <div class="alert alert-success" role="status">
             <h2 class="h4">Congratulations! You passed the exam.</h2>
@@ -22,21 +22,21 @@
         </div>
     {% endif %}
     <p class="lead">
-        Score: {{ score }} / {{ total }} ({{ percentage }}%).
+        Score: {{ score }} / {{ total_questions }} ({{ grade }}%).
     </p>
     <h2 class="h4 mt-4">Exam results</h2>
     <ol class="list-group list-group-numbered mb-4">
-        {% for answer in answers %}
+        {% for result in results %}
             <li class="list-group-item">
-                <div class="fw-semibold">{{ answer.question.text }}</div>
-                <div>Your answer: {{ answer.selected_choice.text }}</div>
-                {% if answer.is_correct %}
+                <div class="fw-semibold">{{ result.question.text }}</div>
+                <div>Your answer: {{ result.selected_choice.text }}</div>
+                {% if result.is_correct %}
                     <span class="badge text-bg-success">Correct</span>
                 {% else %}
                     <span class="badge text-bg-danger">Incorrect</span>
                     <div>
                         Correct answer:
-                        {% for choice in answer.correct_choices %}
+                        {% for choice in result.correct_choices %}
                             {{ choice.text }}{% if not forloop.last %}, {% endif %}
                         {% empty %}
                             No correct answer is configured.
@@ -46,8 +46,8 @@
             </li>
         {% endfor %}
     </ol>
-    <a class="btn btn-primary" href="{% url 'courses:course_list' %}">
-        Back to courses
+    <a class="btn btn-primary" href="{% url 'courses:course_details' course.pk %}">
+        Back to course
     </a>
 </main>
 </body>
